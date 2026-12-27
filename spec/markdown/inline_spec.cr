@@ -72,4 +72,18 @@ describe TUI::Markdown::Inline do
       runs[0].style.bold.should be_false
     end
   end
+
+  it "keeps underscores inside words and freestanding delimiters literal" do
+    {"a snake_case_name b", "2 * 3 * 4", "a _ b _ c", "MAX__SIZE__X"}.each do |text|
+      runs = TUI::Markdown::Inline.parse(text)
+      runs.map(&.text).join.should eq(text)
+      runs.any? { |run| run.style.italic || run.style.bold }.should be_false
+    end
+  end
+
+  it "still emphasizes next to punctuation and, with asterisks, inside words" do
+    TUI::Markdown::Inline.parse("(_a_), _b c_.").select(&.style.italic).map(&.text).should eq(["a", "b c"])
+    TUI::Markdown::Inline.parse("un*believ*able").find!(&.style.italic).text.should eq("believ")
+    TUI::Markdown::Inline.parse("_snake_case_").map(&.text).join.should eq("snake_case")
+  end
 end

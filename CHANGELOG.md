@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ListView`: canceling a filter with Esc moved the cursor to the top without
   scrolling there.
 - `HSplit.full_screen_scrollables` ignored `left_ratio` after a resize.
+- Markdown: underscores inside words (`snake_case_name`) and freestanding `*`
+  (`2 * 3 * 4`) were dropped as emphasis markers.
+- Markdown: code fences with several words after the language, or with more than
+  three backticks, are recognized; a line consisting of an inline triple-backtick
+  span no longer turns the rest of the document into code.
+- Markdown: numbered headings wrap within the width instead of being cut off, and
+  `list_bullet_glyphs` and `quote_indent_step` take effect.
 
 ## [0.5.1] - 2026-10-11
 
