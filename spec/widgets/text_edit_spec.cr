@@ -336,4 +336,32 @@ describe TUI::TextEdit do
       (1...9).map { |row| screen.cell(row, 19).char }.should contain("▐")
     end
   end
+
+  describe "cursor at a wrap boundary" do
+    it "Down from column 0 moves to the start of the next wrapped row" do
+      editor = TUI::TextEdit.new("abcdefgh\nxy")
+      s = scroll(5)
+      editor.render_content(TUI::Buffer.new(5, 5), s) # rows: abcd\\, efgh, xy
+      editor.focus_if(true)
+
+      editor.handle_key(TUI::KeyEvent.new(TUI::Key::Down), s)
+      buffer = TUI::Buffer.new(5, 5)
+      editor.render_content(buffer, s)
+      buffer.cell(1, 0).style.should contain("7")
+      buffer.cell(0, 4).style.should_not contain("7")
+
+      editor.handle_key(TUI::KeyEvent.new(TUI::Key::Down), s)
+      editor.handle_key(TUI::KeyEvent.new(TUI::Key::Char, '|'), s)
+      editor.value.should eq("abcdefgh\n|xy")
+    end
+
+    it "keeps a click on the wrap marker on the clicked row" do
+      editor = TUI::TextEdit.new("abcdefgh")
+      s = scroll(5)
+      editor.render_content(TUI::Buffer.new(5, 5), s)
+      editor.handle_click(0, 4, s)
+      editor.handle_key(TUI::KeyEvent.new(TUI::Key::Char, '|'), s)
+      editor.value.should eq("abc|defgh")
+    end
+  end
 end

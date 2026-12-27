@@ -73,7 +73,7 @@ module TUI
       lw = left_width || (left_ratio ? (left_ratio * screen.cols).round.to_i : screen.cols // 2)
       left_window = Window.new(1, 1, lw, screen.rows - 1, left, bordered: false)
       right_window = Window.new(1, 1, screen.cols - lw, screen.rows - 1, right, bordered: false)
-      full_screen(screen, left_window, right_window, lw)
+      left_width ? full_screen(screen, left_window, right_window, lw) : full_screen(screen, left_window, right_window, lw, left_ratio)
     end
 
     # Width in columns of the left pane, excluding the divider column. When

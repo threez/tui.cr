@@ -204,4 +204,9 @@ describe TUI::SplitWindow do
       split.left_width.should eq(12)
     end
   end
+
+  it "renders when the terminal is narrower than the left pane" do
+    split = TUI::SplitWindow.new(1, 1, 10, 5, TUI::MarkdownView.new("a"), TUI::MarkdownView.new("b"), 30)
+    split.composite(TUI::Screen.new)
+  end
 end

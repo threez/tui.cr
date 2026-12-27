@@ -79,7 +79,7 @@ module TUI
         prefix = heading.number.empty? ? "" : "#{heading.number}  "
         title_runs = heading.runs.map { |run| InlineRun.new(run.text, style) }
 
-        wrapped = Wrap.wrap(title_runs, [width - indent, 1].max)
+        wrapped = Wrap.wrap(title_runs, [width - indent - prefix.size, 1].max)
         wrapped.each_with_index do |line, i|
           leading = i == 0 ? prefix : "#{" " * prefix.size}"
           full_line = [InlineRun.new(" " * indent, Style.new)] of InlineRun
@@ -98,7 +98,7 @@ module TUI
       end
 
       private def self.layout_blockquote(rows : Array(Array(InlineRun)), block : Blockquote, width : Int32, config : Config) : Nil
-        bar = "#{Term::VL} " * block.depth
+        bar = Term::VL.ljust(config.quote_indent_step) * block.depth
         avail = [width - bar.size, 1].max
         wrapped = Wrap.wrap(block.runs, avail)
         wrapped.each do |line|
@@ -109,11 +109,11 @@ module TUI
       end
 
       private def self.layout_list(rows : Array(Array(InlineRun)), block : ListBlock, width : Int32, config : Config) : Nil
-        marker_width = block.items.max_of? { |item| marker_text(item, block.items).size } || 0
+        marker_width = block.items.max_of? { |item| marker_text(item, config).size } || 0
 
         block.items.each do |item|
           indent = item.depth * config.list_indent_step
-          marker = marker_text(item, block.items)
+          marker = marker_text(item, config)
           text_col = indent + marker_width + 1
           avail = [width - text_col, 1].max
 
@@ -133,11 +133,11 @@ module TUI
         end
       end
 
-      private def self.marker_text(item : ListItem, siblings : Array(ListItem)) : String
+      private def self.marker_text(item : ListItem, config : Config) : String
         return "#{item.checked ? "☑" : "☐"}" unless item.checked.nil?
         return "#{item.index}." if item.ordered?
-        glyphs = ["•", "◦", "▪"]
-        glyphs[item.depth % glyphs.size]
+        glyphs = config.list_bullet_glyphs
+        glyphs.empty? ? "" : glyphs[item.depth % glyphs.size]
       end
 
       private def self.layout_table(rows : Array(Array(InlineRun)), table : Table, width : Int32, config : Config) : Nil

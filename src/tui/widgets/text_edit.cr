@@ -191,7 +191,7 @@ module TUI
       idx = (local_row + scroll.offset).clamp(0, @visual_rows.size - 1)
       seg = @visual_rows[idx]
       @text_row = seg.line
-      @text_col = seg.col_offset + local_col.clamp(0, seg.text.size)
+      @text_col = seg.col_offset + local_col.clamp(0, last_col(seg))
       true
     end
 
@@ -290,7 +290,13 @@ module TUI
 
     # Index into @visual_rows of the segment containing the cursor.
     private def cursor_visual_row : Int32
-      @visual_rows.index { |seg| seg.line == @text_row && @text_col >= seg.col_offset && @text_col <= seg.col_offset + seg.text.size } || 0
+      @visual_rows.index { |seg| seg.line == @text_row && @text_col >= seg.col_offset && @text_col <= seg.col_offset + last_col(seg) } || 0
+    end
+
+    # Last cursor column within `seg`. The position after a wrapped
+    # segment's text is column 0 of the next segment, not part of this one.
+    private def last_col(seg : Segment) : Int32
+      seg.wrapped ? seg.text.size - 1 : seg.text.size
     end
 
     private def move_visual_row(delta : Int32) : Nil
@@ -299,7 +305,7 @@ module TUI
       seg = @visual_rows[idx]
       want_col = @text_col - (@visual_rows[cursor_visual_row].col_offset)
       @text_row = seg.line
-      @text_col = seg.col_offset + [want_col, seg.text.size].min
+      @text_col = seg.col_offset + [want_col, last_col(seg)].min
     end
 
     # Reverse-videos the single character cell at visible column `col` in

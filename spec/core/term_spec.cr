@@ -1,3 +1,4 @@
+require "file_utils"
 require "../spec_helper"
 
 describe TUI::Term do
@@ -160,5 +161,25 @@ describe TUI::Term do
       TUI::Term.fit("hello", 5, TUI::Align::Right).should eq("hello")
       TUI::Term.fit("hello", 5, TUI::Align::Center).should eq("hello")
     end
+  end
+
+  it "disables signal keys in raw mode and restores the saved settings" do
+    dir = File.tempname("tui-stty")
+    Dir.mkdir(dir)
+    log = File.join(dir, "log")
+    stub = File.join(dir, "stty")
+    File.write(stub, "#!/bin/sh\necho \"$*\" >> '#{log}'\n[ \"$1\" = -g ] && echo saved:settings\nexit 0\n")
+    File.chmod(stub, 0o755)
+    path = ENV["PATH"]
+    ENV["PATH"] = "#{dir}:#{path}"
+    begin
+      TUI::Term.enter_raw
+      TUI::Term.exit_raw
+    ensure
+      ENV["PATH"] = path
+    end
+    File.read_lines(log).should eq(["-g", "-echo -icanon -isig min 1 time 0", "saved:settings"])
+  ensure
+    FileUtils.rm_rf(dir) if dir
   end
 end

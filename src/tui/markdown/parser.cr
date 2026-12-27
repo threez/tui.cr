@@ -11,7 +11,7 @@ module TUI
     module Parser
       HRULE            = /^ {0,3}([-*_])( *\1){2,} *$/
       ATX_HEADING      = /^ {0,3}(\#{1,6})\s+(.*?)\s*\#*\s*$/
-      FENCE_OPEN       = /^ {0,3}(```|~~~)\s*(\S*)\s*$/
+      FENCE_OPEN       = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/
       BLOCKQUOTE       = /^ {0,3}(>+)\s?(.*)$/
       UNORDERED_ITEM   = /^( *)([-*+])\s+(.*)$/
       ORDERED_ITEM     = /^( *)(\d+)[.)]\s+(.*)$/

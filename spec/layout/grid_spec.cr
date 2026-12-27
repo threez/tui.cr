@@ -297,4 +297,33 @@ describe TUI::Grid do
       widgets[0].y.should eq(1) # grid itself never scrolled
     end
   end
+
+  describe "scrolling away from the focused child" do
+    it "stays scrolled and draws the children scrolled into view" do
+      grid = TUI::Grid.new(1, 1, 5, 3, [1])
+      9.times { |i| grid.attach(StubWidget.new(0, 0, 1, 1, i.to_s), col: 0, row: i) }
+      screen = TUI::Screen.new
+      grid.composite(screen)
+
+      grid.handle_key(TUI::KeyEvent.new(TUI::Key::PageDown))
+      2.times do
+        grid.composite(screen)
+        (0..2).map { |row| screen.cell(row, 0).char }.should eq(["3", "4", "5"])
+      end
+    end
+
+    it "returns to the focused child when it handles a key" do
+      grid = TUI::Grid.new(1, 1, 5, 3, [1])
+      focused = StubWidget.new(0, 0, 1, 1, "0")
+      grid.attach(focused, col: 0, row: 0)
+      (1..8).each { |i| grid.attach(StubWidget.new(0, 0, 1, 1, i.to_s), col: 0, row: i) }
+      grid.handle_key(TUI::KeyEvent.new(TUI::Key::PageDown))
+
+      focused.consumes = true
+      grid.handle_key(TUI::KeyEvent.new(TUI::Key::Enter))
+      screen = TUI::Screen.new
+      grid.composite(screen)
+      screen.cell(0, 0).char.should eq("0")
+    end
+  end
 end

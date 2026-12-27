@@ -30,6 +30,18 @@ describe TUI::Validation do
       TUI::Validation.valid_time?("  2024-01-15  ").should be_true
     end
 
+    it "accepts Z and short offsets" do
+      TUI::Validation.valid_time?("2024-01-15T10:30:00Z").should be_true
+      TUI::Validation.valid_time?("2024-01-15 10:30:00+0200").should be_true
+      TUI::Validation.valid_time?("2024-01-15 10:30:00.5+02").should be_true
+    end
+
+    it "rejects a valid date followed by anything else" do
+      {"2024-01-15x", "2024-01-15-05", "2024-01-15 99:99:99", "2024-01-15 10:30", "2024-01-15T10:30:00 foo", "2024-01-15T10:30:00.x"}.each do |input|
+        TUI::Validation.valid_time?(input).should be_false
+      end
+    end
+
     it "rejects garbage input" do
       TUI::Validation.valid_time?("not a date").should be_false
     end

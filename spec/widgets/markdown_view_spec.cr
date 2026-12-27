@@ -72,4 +72,22 @@ describe TUI::MarkdownView do
       narrow_size.should be > wide_size
     end
   end
+
+  describe "layout properties" do
+    it "honors list_bullet_glyphs and quote_indent_step" do
+      view = TUI::MarkdownView.new("- a\n\n> b")
+      view.list_bullet_glyphs = ["+"]
+      view.quote_indent_step = 4
+      buffer = TUI::Buffer.new(10, 3)
+      view.render_content(buffer, TUI::ScrollControl.new(TUI::Scroller.new, 3))
+      (0...3).map { |row| (0...10).map { |col| buffer.cell(row, col).char }.join.rstrip }.should eq(["+ a", "", "│   b"])
+    end
+
+    it "wraps numbered headings within the width" do
+      view = TUI::MarkdownView.new("# aaaa bbbb")
+      buffer = TUI::Buffer.new(10, 2)
+      view.render_content(buffer, TUI::ScrollControl.new(TUI::Scroller.new, 2))
+      (0...2).map { |row| (0...10).map { |col| buffer.cell(row, col).char }.join.rstrip }.should eq(["1  aaaa", "   bbbb"])
+    end
+  end
 end

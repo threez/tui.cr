@@ -34,12 +34,20 @@ module TUI
       left + segment_widths.map { |width| fill * [width, 0].max }.join(junction) + right
     end
 
+    @@saved_stty = ""
+
+    # Signal keys are off (-isig) so that Ctrl-C arrives as Key::CtrlC; as
+    # SIGINT it would kill the process without restoring the terminal.
     def self.enter_raw : Nil
-      system("stty -echo -icanon min 1 time 0 2>/dev/null")
+      @@saved_stty = `stty -g 2>/dev/null`.strip if @@saved_stty.empty?
+      system("stty -echo -icanon -isig min 1 time 0 2>/dev/null")
     end
 
+    # Restores the settings found by #enter_raw.
     def self.exit_raw : Nil
-      system("stty echo icanon 2>/dev/null")
+      settings = @@saved_stty.empty? ? "echo icanon isig" : @@saved_stty
+      @@saved_stty = ""
+      system("stty #{settings} 2>/dev/null")
     end
 
     def self.size : {rows: Int32, cols: Int32}
@@ -121,7 +129,7 @@ module TUI
     def self.overlay(s : String, code : String) : String
       result = String::Builder.new
       result << code
-      s.scan(/(\e\[[0-9;]*m)|([^\e]+)/m) do |match|
+      s.scrub.scan(/(\e\[[0-9;]*m)|([^\e]+)/m) do |match|
         if esc = match[1]?
           result << esc << code
         elsif plain = match[2]?
@@ -133,7 +141,7 @@ module TUI
 
     # Strip all ANSI escape sequences, returning plain visible text.
     def self.strip_ansi(s : String) : String
-      s.gsub(/\e\[[0-9;]*m/, "")
+      s.scrub.gsub(/\e\[[0-9;]*m/, "")
     end
 
     def self.fg(color : Color, s : String) : String
@@ -196,7 +204,7 @@ module TUI
 
     # Visible (printable) length — excludes ANSI escape sequences.
     def self.visible_size(s : String) : Int32
-      s.gsub(/\e\[[0-9;]*m/, "").chars.size
+      strip_ansi(s).size
     end
 
     # Truncate string to `width` visible columns, appending "…" if cut.
@@ -211,7 +219,7 @@ module TUI
 
       result = String::Builder.new
       visible_count = 0
-      s.scan(/(\e\[[0-9;]*m)|(.)/m) do |match|
+      s.scrub.scan(/(\e\[[0-9;]*m)|(.)/m) do |match|
         break if visible_count >= width - 1
         if esc = match[1]?
           result << esc

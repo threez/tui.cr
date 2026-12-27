@@ -97,4 +97,18 @@ describe TUI::Markdown::Parser do
       quote.runs.map(&.text).join.should eq("a quote")
     end
   end
+
+  it "accepts fence info strings of several words and longer fences" do
+    blocks = TUI::Markdown::Parser.parse("```ruby title=x\ncode\n```\n\nafter\n\n````\n```\n````")
+    code = blocks[0].as(TUI::Markdown::CodeBlock)
+    code.language.should eq("ruby")
+    code.lines.should eq(["code"])
+    blocks[1].should be_a(TUI::Markdown::Paragraph)
+    blocks[2].as(TUI::Markdown::CodeBlock).lines.should eq(["```"])
+  end
+
+  it "does not take a one-line ```code``` span for a fence" do
+    blocks = TUI::Markdown::Parser.parse("```code```\n\nafter")
+    blocks.map(&.class).should eq([TUI::Markdown::Paragraph, TUI::Markdown::Paragraph])
+  end
 end

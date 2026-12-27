@@ -18,14 +18,26 @@ module TUI
       "%Y-%m-%d",
     ]
 
-    # True if the input parses successfully under any accepted format.
+    private TIME_SHAPE = /\A\d+-\d+-\d+(?:([ T])\d+:\d+:\d+(\.\d+)?(Z|[+-]\d{2}(?::?\d{2})?)?)?\z/
+
+    # True if the input parses successfully under the accepted format of its
+    # shape. Time.parse ignores trailing input, so just trying all formats
+    # would accept anything that starts with a date.
     def self.valid_time?(s : String) : Bool
-      TIME_FORMATS.any? do |fmt|
-        Time.parse(s.strip, fmt, Time::Location::UTC)
-        true
-      rescue
-        false
+      s = s.strip
+      return false unless m = TIME_SHAPE.match(s)
+      format = "%Y-%m-%d"
+      format += "#{m[1]}%H:%M:%S" if m[1]?
+      format += ".%L" if m[2]?
+      if zone = m[3]?
+        format += "%z"
+        s += "00" if zone.size == 3 # "+02"
       end
+      return false unless TIME_FORMATS.includes?(format)
+      Time.parse(s, format, Time::Location::UTC)
+      true
+    rescue
+      false
     end
 
     # True if the input parses as a 64-bit signed integer.

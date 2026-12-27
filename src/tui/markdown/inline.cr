@@ -67,7 +67,9 @@ module TUI
 
           if ch == '*' || ch == '_'
             run_len = delimiter_run_length(chars, i, ch)
-            close_at = find_closing_delimiter(chars, i + run_len, ch, run_len)
+            if can_open?(chars, i, run_len)
+              close_at = find_closing_delimiter(chars, i + run_len, ch, run_len)
+            end
             if close_at
               flush.call
               inner_text = chars[(i + run_len)...close_at].join
@@ -132,6 +134,22 @@ module TUI
         len
       end
 
+      # Whether the `*`/`_` run at `i` may start emphasis: text must follow
+      # directly (`2 * 3` is no emphasis), and `_` must not be inside a word
+      # (`snake_case`).
+      private def self.can_open?(chars : Array(Char), i : Int32, run_len : Int32) : Bool
+        following = chars[i + run_len]?
+        return false if following.nil? || following.whitespace?
+        chars[i] != '_' || i == 0 || !chars[i - 1].alphanumeric?
+      end
+
+      # Mirror image of #can_open?. `~~` has no such restriction here.
+      private def self.can_close?(chars : Array(Char), i : Int32, run_len : Int32) : Bool
+        return true if chars[i] == '~'
+        return false if i == 0 || chars[i - 1].whitespace?
+        chars[i] != '_' || !chars[i + run_len]?.try(&.alphanumeric?)
+      end
+
       # First index at or after `from` where exactly `run_len` consecutive
       # copies of `ch` occur, or nil if none exist before the end of the
       # text — an unterminated opener must be detectable in one forward
@@ -142,7 +160,7 @@ module TUI
         while i < n
           if chars[i] == ch
             actual = delimiter_run_length(chars, i, ch)
-            return i if actual >= run_len
+            return i if actual >= run_len && can_close?(chars, i, actual)
             i += actual
           else
             i += 1
