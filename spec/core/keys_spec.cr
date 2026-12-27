@@ -21,6 +21,43 @@ describe TUI::Keys do
       read_from("x".to_slice).key.should eq(TUI::Key::Char)
     end
 
+    it "parses multi-byte UTF-8 characters as one key each" do
+      reader, writer = IO.pipe
+      writer.write("é€😀x".to_slice)
+      writer.close
+
+      keys = Array.new(4) { TUI::Keys.read(reader) }
+      keys.map(&.char).should eq(['é', '€', '😀', 'x'])
+      keys.map(&.key).uniq!.should eq([TUI::Key::Char])
+    ensure
+      reader.try &.close
+    end
+
+    it "parses UTF-8 from an IO that is not a file descriptor" do
+      TUI::Keys.read(IO::Memory.new("é")).char.should eq('é')
+    end
+
+    it "reports invalid and truncated UTF-8 as unknown" do
+      read_from(Bytes[0xff]).key.should eq(TUI::Key::Unknown)
+      read_from(Bytes[0xc3]).key.should eq(TUI::Key::Unknown)
+      read_from(Bytes[0xc3, 0x28]).key.should eq(TUI::Key::Unknown)
+    end
+
+    it "keeps UTF-8 in pasted content" do
+      read_from("\e[200~é€\e[201~".to_slice).text.should eq("é€")
+    end
+
+    it "parses Shift-Tab (CSI Z)" do
+      read_from("\e[Z".to_slice).key.should eq(TUI::Key::ShiftTab)
+    end
+
+    it "parses the VT-style Home/End sequences" do
+      read_from("\e[1~".to_slice).key.should eq(TUI::Key::Home)
+      read_from("\e[7~".to_slice).key.should eq(TUI::Key::Home)
+      read_from("\e[4~".to_slice).key.should eq(TUI::Key::End)
+      read_from("\e[8~".to_slice).key.should eq(TUI::Key::End)
+    end
+
     it "parses an arrow key" do
       read_from("\e[A".to_slice).key.should eq(TUI::Key::Up)
     end

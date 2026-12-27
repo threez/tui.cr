@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Typed and pasted non-ASCII characters were split into one garbage character
+  per UTF-8 byte.
+- Shift+Tab never worked (`\e[Z` was not recognized), nor did Home/End in tmux,
+  screen, rxvt and on the Linux console.
+
 ## [0.5.1] - 2026-10-11
 
 ### Changed

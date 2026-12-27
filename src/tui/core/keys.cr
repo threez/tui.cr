@@ -73,11 +73,32 @@ module TUI
         parse_escape(io)
       else
         if byte >= 32
-          KeyEvent.new(Key::Char, ch)
+          read_char(io, byte)
         else
           KeyEvent.new(Key::Unknown)
         end
       end
+    end
+
+    # A non-ASCII character arrives as 2-4 bytes (`first` being the one
+    # already read); anything that isn't valid UTF-8 is Key::Unknown.
+    private def self.read_char(io : IO, first : UInt8) : KeyEvent
+      size = case first
+             when .< 0x80    then return KeyEvent.new(Key::Char, first.chr)
+             when 0xC2..0xDF then 2
+             when 0xE0..0xEF then 3
+             when 0xF0..0xF4 then 4
+             else                 return KeyEvent.new(Key::Unknown)
+             end
+      bytes = Bytes.new(size)
+      bytes[0] = first
+      (1...size).each do |i|
+        byte = io.is_a?(IO::FileDescriptor) ? read_byte_timeout(io) : io.read_byte
+        return KeyEvent.new(Key::Unknown) if byte.nil?
+        bytes[i] = byte
+      end
+      s = String.new(bytes)
+      s.valid_encoding? ? KeyEvent.new(Key::Char, s[0]) : KeyEvent.new(Key::Unknown)
     end
 
     private def self.read_byte_timeout(io : IO) : UInt8?
@@ -186,33 +207,39 @@ module TUI
     # otherwise look like the start of an escape sequence, and those must
     # never be interpreted, only captured.
     private def self.parse_bracketed_paste(io : IO) : KeyEvent
-      terminator = "\e[201~"
-      buf = [] of Char
+      terminator = "\e[201~".to_slice
+      buf = IO::Memory.new
       terminated = false
 
       loop do
         b = read_byte_timeout(io)
         break if b.nil?
-        buf << b.chr
-        if buf.size >= terminator.size && buf.last(terminator.size).join == terminator
+        buf.write_byte(b)
+        if buf.size >= terminator.size && buf.to_slice[-terminator.size..] == terminator
           terminated = true
           break
         end
       end
 
-      buf = buf[0...-terminator.size] if terminated
-      KeyEvent.new(Key::Paste, text: buf.join)
+      content = buf.to_slice
+      content = content[0, content.size - terminator.size] if terminated
+      KeyEvent.new(Key::Paste, text: String.new(content).scrub)
     end
 
     # ameba:disable Metrics/CyclomaticComplexity
     private def self.csi_key(seq : String) : KeyEvent
       case seq
-      when "A"            then KeyEvent.new(Key::Up)
-      when "B"            then KeyEvent.new(Key::Down)
-      when "C"            then KeyEvent.new(Key::Right)
-      when "D"            then KeyEvent.new(Key::Left)
-      when "H"            then KeyEvent.new(Key::Home)
-      when "F"            then KeyEvent.new(Key::End)
+      when "A" then KeyEvent.new(Key::Up)
+      when "B" then KeyEvent.new(Key::Down)
+      when "C" then KeyEvent.new(Key::Right)
+      when "D" then KeyEvent.new(Key::Left)
+      when "H" then KeyEvent.new(Key::Home)
+      when "F" then KeyEvent.new(Key::End)
+      when "Z" then KeyEvent.new(Key::ShiftTab)
+        # Home/End as sent by tmux/screen and the Linux console ("1~"/"4~")
+        # and by rxvt ("7~"/"8~").
+      when "1~", "7~"     then KeyEvent.new(Key::Home)
+      when "4~", "8~"     then KeyEvent.new(Key::End)
       when "5~"           then KeyEvent.new(Key::PageUp)
       when "6~"           then KeyEvent.new(Key::PageDown)
       when "3~"           then KeyEvent.new(Key::Delete)
