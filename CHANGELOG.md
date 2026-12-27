@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   alternate screen without echo. It now ends `Runtime#run` as documented; Ctrl-Z
   and Ctrl-\ no longer act as signals either. The original terminal settings
   are restored on exit.
+- `ArrayDetailSource.define` ignored `suffix:` on lines inside a `toggle`.
 
 ## [0.5.1] - 2026-10-11
 

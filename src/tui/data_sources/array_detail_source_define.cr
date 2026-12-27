@@ -62,7 +62,14 @@ module TUI
                     {% if inner.is_a?(Call) && inner.name.id == "line".id %}
                       {% iprop = inner.args[0] %}
                       {% iheader = inner.args[1] %}
-                      lines << ::TUI::DetailLine.new({{ iheader }}, "#{item.{{ iprop.id }}}")
+                      {% inargs = inner.named_args %}
+                      {% inamed = (inargs.is_a?(ArrayLiteral) || inargs.is_a?(TupleLiteral)) ? inargs : [] of Nil %}
+                      {% isuffix_node = inamed.find { |arg| arg.name.id == "suffix".id } %}
+                      {% if isuffix_node %}
+                        lines << ::TUI::DetailLine.new({{ iheader }}, "#{item.{{ iprop.id }}}" + {{ isuffix_node.value }})
+                      {% else %}
+                        lines << ::TUI::DetailLine.new({{ iheader }}, "#{item.{{ iprop.id }}}")
+                      {% end %}
                     {% end %}
                   {% end %}
                 {% end %}

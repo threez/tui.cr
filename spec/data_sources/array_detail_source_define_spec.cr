@@ -13,6 +13,7 @@ TUI::ArrayDetailSource.define(DEFINE_DETAIL_SOURCE, DefineDetailItem, DEFINE_DET
   line :size, "Size", suffix: " MB"
   toggle :note, "note" do
     line :note, "Note"
+    line :size, "Installed", suffix: " MB"
   end
 end
 
@@ -30,6 +31,10 @@ describe "TUI::ArrayDetailSource.define" do
   it "appends a toggle's lines only while its symbol is in expansions" do
     DEFINE_DETAIL_SOURCE.lines("bolt", Set(Symbol).new).map(&.label).should_not contain("Note")
     DEFINE_DETAIL_SOURCE.lines("bolt", Set{:note}).map(&.label).should contain("Note")
+  end
+
+  it "applies suffix: to lines inside a toggle" do
+    DEFINE_DETAIL_SOURCE.lines("bolt", Set{:note}).last.value.text.should eq("2.0 MB")
   end
 
   it "registers toggles and their labels" do
