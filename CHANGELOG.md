@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   span no longer turns the rest of the document into code.
 - Markdown: numbered headings wrap within the width instead of being cut off, and
   `list_bullet_glyphs` and `quote_indent_step` take effect.
+- Ctrl-C killed the app without restoring the terminal, leaving the shell in the
+  alternate screen without echo. It now ends `Runtime#run` as documented; Ctrl-Z
+  and Ctrl-\ no longer act as signals either. The original terminal settings
+  are restored on exit.
 
 ## [0.5.1] - 2026-10-11
 

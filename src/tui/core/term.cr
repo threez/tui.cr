@@ -34,12 +34,20 @@ module TUI
       left + segment_widths.map { |width| fill * [width, 0].max }.join(junction) + right
     end
 
+    @@saved_stty = ""
+
+    # Signal keys are off (-isig) so that Ctrl-C arrives as Key::CtrlC; as
+    # SIGINT it would kill the process without restoring the terminal.
     def self.enter_raw : Nil
-      system("stty -echo -icanon min 1 time 0 2>/dev/null")
+      @@saved_stty = `stty -g 2>/dev/null`.strip if @@saved_stty.empty?
+      system("stty -echo -icanon -isig min 1 time 0 2>/dev/null")
     end
 
+    # Restores the settings found by #enter_raw.
     def self.exit_raw : Nil
-      system("stty echo icanon 2>/dev/null")
+      settings = @@saved_stty.empty? ? "echo icanon isig" : @@saved_stty
+      @@saved_stty = ""
+      system("stty #{settings} 2>/dev/null")
     end
 
     def self.size : {rows: Int32, cols: Int32}
