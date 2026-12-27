@@ -16,7 +16,7 @@ widget catalog), [doc/app-shell.md](doc/app-shell.md) (`NavStack`/
 ```yaml
 dependencies:
   tui:
-    path: threez/tui.cr
+    github: threez/tui.cr
 ```
 
 ## Hello, world
