@@ -40,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and Ctrl-\ no longer act as signals either. The original terminal settings
   are restored on exit.
 - `ArrayDetailSource.define` ignored `suffix:` on lines inside a `toggle`.
+- `Validation.valid_time?` accepted any text after a valid date, such as
+  `2024-01-15 99:99:99`.
 
 ## [0.5.1] - 2026-10-11
 
