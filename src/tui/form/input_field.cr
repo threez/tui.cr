@@ -29,7 +29,7 @@ module TUI
       case ev.key
       when Key::Esc, Key::Enter
         :commit
-      when Key::Backspace, Key::Delete, Key::Char
+      when Key::Backspace, Key::Delete, Key::Char, Key::Paste
         handle_edit_key(ev)
         nil
       when Key::Left, Key::Right, Key::Home, Key::End
@@ -50,6 +50,7 @@ module TUI
     end
 
     def render(buffer : Buffer, y : Int32, x : Int32, width : Int32, height : Int32 = 1, focused : Bool = true) : Nil
+      return if width < 1
       offset = @col_offset.clamp(0, [@text.size - width + 1, 0].max)
       offset = @col if @col < offset
       offset = @col - width + 1 if @col >= offset + width
@@ -95,9 +96,16 @@ module TUI
           @text = @text[0...@col] + @text[@col + 1..]
         end
       when Key::Char
-        @text = @text[0...@col] + ev.char.to_s + @text[@col..]
-        @col += 1
+        insert(ev.char.to_s)
+      when Key::Paste
+        # Single-line field: pasted line breaks become spaces.
+        insert((ev.text || "").gsub(/\r\n?|\n/, " "))
       end
+    end
+
+    private def insert(s : String) : Nil
+      @text = @text[0...@col] + s + @text[@col..]
+      @col += s.size
     end
 
     private def handle_cursor_key(key : Key) : Nil

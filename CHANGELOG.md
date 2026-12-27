@@ -16,7 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Control characters and invalid UTF-8 in displayed text no longer corrupt the
   screen or crash.
 - Crash when the terminal is too small for a pane (e.g. narrower than the left
-  pane of a `SplitWindow`).
+  pane of a `SplitWindow`) or an `InputField`.
+- `InputField` ignored pasted text; it is now inserted with line breaks replaced
+  by spaces.
 
 ## [0.5.1] - 2026-10-11
 

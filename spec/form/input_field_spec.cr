@@ -127,4 +127,20 @@ describe TUI::InputField do
       buffer.cell(0, 2).style.should contain("7")
     end
   end
+
+  it "inserts pasted text at the cursor, with line breaks as spaces" do
+    field = TUI::InputField.new
+    field.start("ad")
+    field.handle_key(TUI::KeyEvent.new(TUI::Key::Left))
+    field.handle_key(TUI::KeyEvent.new(TUI::Key::Paste, text: "b\r\nc")).should be_nil
+    field.handle_key(TUI::KeyEvent.new(TUI::Key::Char, '!'))
+    field.value.should eq("ab c!d")
+  end
+
+  it "renders nothing when there is no width left" do
+    field = TUI::InputField.new
+    field.start("abc")
+    field.render(TUI::Buffer.new(5, 1), 0, 5, 0)
+    field.render(TUI::Buffer.new(5, 1), 0, 7, -2)
+  end
 end
