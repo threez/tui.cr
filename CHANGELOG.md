@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pane of a `SplitWindow`) or an `InputField`.
 - `InputField` ignored pasted text; it is now inserted with line breaks replaced
   by spaces.
+- `DetailView` could not scroll to the end of soft-wrapped values, and crashed or
+  hung when the terminal was barely wider than the label column.
 
 ## [0.5.1] - 2026-10-11
 

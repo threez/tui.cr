@@ -22,6 +22,18 @@ private class StubDetailSource < TUI::DetailDataSource
   end
 end
 
+private class LongDetailSource < StubDetailSource
+  def lines(id : String, expansions : Set(Symbol)) : Array(TUI::DetailLine)
+    [TUI::DetailLine.new("Text", ("a".."z").join), TUI::DetailLine.new("Last", "end")]
+  end
+end
+
+private def render(view, width, height, scroller) : Array(String)
+  buffer = TUI::Buffer.new(width, height)
+  view.render_content(buffer, TUI::ScrollControl.new(scroller, height))
+  (0...height).map { |row| (0...width).map { |col| buffer.cell(row, col).char }.join.rstrip }
+end
+
 private def scroll(visible = 15)
   TUI::ScrollControl.new(TUI::Scroller.new, visible)
 end
@@ -66,5 +78,24 @@ describe TUI::DetailView do
       view.handle_key(TUI::KeyEvent.new(TUI::Key::MouseWheelUp), scroll).should be_true
       view.handle_key(TUI::KeyEvent.new(TUI::Key::MouseWheelDown), scroll).should be_true
     end
+  end
+
+  it "scrolls through the rows of a wrapped value to the last line" do
+    view = TUI::DetailView.new(LongDetailSource.new, label_width: 4)
+    view.load("pkg")
+    scroller = TUI::Scroller.new
+    render(view, 12, 3, scroller).should eq([" Text abcde\\", "      fghij\\", "      klmno\\"])
+    view.content_size.should eq(7)
+
+    view.handle_key(TUI::KeyEvent.new(TUI::Key::Down), TUI::ScrollControl.new(scroller, 3))
+    render(view, 12, 3, scroller).first.should eq("      fghij\\")
+    20.times { view.handle_key(TUI::KeyEvent.new(TUI::Key::Down), TUI::ScrollControl.new(scroller, 3)) }
+    render(view, 12, 3, scroller).should eq(["      uvwxy\\", "      z", " Last end"])
+  end
+
+  it "renders when there is no room for the value column" do
+    view = TUI::DetailView.new(LongDetailSource.new)
+    view.load("pkg")
+    {0, 5, 18, 19, 20}.each { |width| render(view, width, 3, TUI::Scroller.new) }
   end
 end

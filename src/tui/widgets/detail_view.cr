@@ -33,6 +33,8 @@ module TUI
       @current_id = nil.as(String?)
       @expansions = Set(Symbol).new
       @lines = [] of DetailLine
+      # Width of the value column as of the last render; no wrapping before.
+      @value_width = Int32::MAX
       @toggle_menu = build_toggle_menu
     end
 
@@ -45,8 +47,10 @@ module TUI
       rebuild_lines
     end
 
+    # Counts physical rows, i.e. every row of a soft-wrapped value, at the
+    # width last rendered (see MarkdownView#content_size for why).
     def content_size : Int32
-      @lines.size
+      @lines.sum { |line| row_count(line.value.text) }
     end
 
     def title : String
@@ -55,19 +59,18 @@ module TUI
     end
 
     def render_content(buffer : Buffer, scroll : ScrollControl) : Nil
-      val_w = buffer.width - @label_width - 2 # 1 leading space + 1 space between label and value
+      # 1 leading space + 1 space between label and value; a wrapped row needs
+      # at least one character plus the marker.
+      @value_width = val_w = [buffer.width - @label_width - 2, 2].max
       current_y = 0
       skipped = 0
 
       @lines.each do |line|
-        rendered_rows = render_line(line, val_w)
-
-        if skipped < scroll.offset
-          skipped += 1
-          next
-        end
-
-        rendered_rows.each do |rendered|
+        render_line(line, val_w).each do |rendered|
+          if skipped < scroll.offset
+            skipped += 1
+            next
+          end
           break if current_y >= buffer.height
           buffer.set(current_y, 0, rendered)
           current_y += 1
@@ -84,19 +87,19 @@ module TUI
         scroll.up
         true
       when Key::Down
-        scroll.down(total: @lines.size)
+        scroll.down(total: content_size)
         true
       when Key::PageUp
         scroll.up(page)
         true
       when Key::PageDown
-        scroll.down(page, total: @lines.size)
+        scroll.down(page, total: content_size)
         true
       when Key::MouseWheelUp
         scroll.wheel_up
         true
       when Key::MouseWheelDown
-        scroll.wheel_down(total: @lines.size)
+        scroll.wheel_down(total: content_size)
         true
       else
         @toggle_menu.dispatch(ev)
@@ -138,6 +141,12 @@ module TUI
         menu.bind(ch, "#{ch}:#{@source.toggle_label(sym)}") { toggle(sym) }
       end
       menu
+    end
+
+    private def row_count(text : String) : Int32
+      return 1 if text.size <= @value_width
+      chunk_width = @value_width - 1
+      (text.size + chunk_width - 1) // chunk_width
     end
 
     private def render_line(line : DetailLine, val_w : Int32) : Array(String)
