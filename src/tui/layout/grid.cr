@@ -104,7 +104,9 @@ module TUI
       super(x, y, width, height)
       @focus_index = 0
       @scroller = Scroller.new
+      @revealed_rows = 0
       @menu = build_menu
+      @revealed_rows = visible_rows
     end
 
     # Places `child` at grid position (col, row), optionally spanning
@@ -114,6 +116,7 @@ module TUI
     # child's geometry is valid even before the next #composite.
     def attach(child : Widget, col : Int32, row : Int32, col_span : Int32 = 1, row_span : Int32 = 1) : Nil
       @attachments << Attachment.new(child, col, row, col_span, row_span)
+      reveal_focused if @attachments.size == 1
       layout
     end
 
@@ -125,9 +128,15 @@ module TUI
     # a fully-out-of-view child's #composite call entirely is a cheap
     # optimization, not load-bearing for correctness: the clip alone
     # would already turn its blit into a no-op.
+    #
+    # The focused child is only scrolled into view when the viewport size
+    # changed; doing it every frame would undo PageUp/PageDown/wheel.
     def composite(screen : Screen) : Nil
+      if @revealed_rows != visible_rows
+        @revealed_rows = visible_rows
+        reveal_focused
+      end
       layout
-      reveal_focused
       @attachments.each_with_index do |attachment, index|
         attachment.child.focus_if(index == @focus_index)
       end
@@ -156,7 +165,10 @@ module TUI
     def handle_key(ev : KeyEvent) : Bool
       return true if @menu.dispatch(ev)
       return false if @attachments.empty?
-      return true if @attachments[@focus_index].child.handle_key(ev)
+      if @attachments[@focus_index].child.handle_key(ev)
+        reveal_focused
+        return true
+      end
       handle_scroll_fallback(ev) || handle_nav_fallback(ev)
     end
 

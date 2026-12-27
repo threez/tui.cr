@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   by spaces.
 - `DetailView` could not scroll to the end of soft-wrapped values, and crashed or
   hung when the terminal was barely wider than the label column.
+- `TextEdit`: moving down from column 0 of a wrapped line showed the cursor at
+  the end of the row it came from.
+- `Grid`: PageUp, PageDown and the mouse wheel scrolled for one blank frame and
+  then jumped back to the focused child.
+- `ListView`: canceling a filter with Esc moved the cursor to the top without
+  scrolling there.
+- `HSplit.full_screen_scrollables` ignored `left_ratio` after a resize.
 
 ## [0.5.1] - 2026-10-11
 

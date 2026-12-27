@@ -181,6 +181,7 @@ module TUI
         @filter_active = false
         @filter = ""
         reload
+        scroll.reset
         true
       when Key::Backspace
         @filter = @filter[0...-1] unless @filter.empty?

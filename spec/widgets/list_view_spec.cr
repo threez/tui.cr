@@ -144,4 +144,18 @@ describe TUI::ListView do
       list.handle_key(TUI::KeyEvent.new(TUI::Key::Enter), scroll).should be_true
     end
   end
+
+  it "scrolls back to the top when Esc cancels the filter" do
+    list = PlainListView.new(PlainListSource.new)
+    list.reload
+    scroller = TUI::Scroller.new
+    s = TUI::ScrollControl.new(scroller, 5)
+    list.handle_key(TUI::KeyEvent.new(TUI::Key::Char, '/'), s)
+    10.times { list.handle_key(TUI::KeyEvent.new(TUI::Key::Down), s) }
+    scroller.offset.should be > 0
+
+    list.handle_key(TUI::KeyEvent.new(TUI::Key::Esc), s)
+    list.selected_index.should eq(0)
+    scroller.offset.should eq(0)
+  end
 end

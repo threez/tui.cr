@@ -264,4 +264,13 @@ describe TUI::HSplit do
       split.right.as(TUI::Window).width.should eq(screen.cols - 12 - 1)
     end
   end
+
+  it "keeps left_ratio across resizes in .full_screen_scrollables" do
+    screen = TUI::Screen.new
+    split = TUI::HSplit.full_screen_scrollables(screen, StubScrollable.new, StubScrollable.new, left_ratio: 0.25)
+    split.left_ratio.should eq(0.25)
+    split.width = 200
+    split.composite(screen)
+    split.left.width.should eq(50)
+  end
 end
