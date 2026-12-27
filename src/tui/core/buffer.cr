@@ -18,7 +18,10 @@ module TUI
     getter width : Int32
     getter height : Int32
 
-    def initialize(@width : Int32, @height : Int32)
+    # Negative sizes (a widget squeezed out by a tiny terminal) mean empty.
+    def initialize(width : Int32, height : Int32)
+      @width = [width, 0].max
+      @height = [height, 0].max
       @cells = Array(BufferCell).new(@width * @height, BufferCell.new)
     end
 
@@ -26,14 +29,17 @@ module TUI
     # sequences in `s` are tracked as the running style and attached to each
     # subsequent plain character's cell, rather than being written as their
     # own cells — this lets the compositor diff on (char, style) per cell.
+    # Control characters (tabs, newlines, a lone ESC, ...) would act on the
+    # real terminal instead of filling their cell, so they become spaces.
     def set(row : Int32, col : Int32, s : String) : Nil
       return if row < 0 || row >= @height
       style = ""
       plain_col = col
-      s.scan(/(\e\[[0-9;]*m)|(.)/m) do |match|
+      s.scrub.scan(/(\e\[[0-9;]*m)|(.)/m) do |match|
         if esc = match[1]?
           style = esc == "\e[0m" ? "" : style + esc
         elsif ch = match[2]?
+          ch = " " if ch[0].control?
           if plain_col >= 0 && plain_col < @width
             @cells[row * @width + plain_col] = BufferCell.new(ch, style)
           end

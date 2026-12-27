@@ -121,7 +121,7 @@ module TUI
     def self.overlay(s : String, code : String) : String
       result = String::Builder.new
       result << code
-      s.scan(/(\e\[[0-9;]*m)|([^\e]+)/m) do |match|
+      s.scrub.scan(/(\e\[[0-9;]*m)|([^\e]+)/m) do |match|
         if esc = match[1]?
           result << esc << code
         elsif plain = match[2]?
@@ -133,7 +133,7 @@ module TUI
 
     # Strip all ANSI escape sequences, returning plain visible text.
     def self.strip_ansi(s : String) : String
-      s.gsub(/\e\[[0-9;]*m/, "")
+      s.scrub.gsub(/\e\[[0-9;]*m/, "")
     end
 
     def self.fg(color : Color, s : String) : String
@@ -196,7 +196,7 @@ module TUI
 
     # Visible (printable) length — excludes ANSI escape sequences.
     def self.visible_size(s : String) : Int32
-      s.gsub(/\e\[[0-9;]*m/, "").chars.size
+      strip_ansi(s).size
     end
 
     # Truncate string to `width` visible columns, appending "…" if cut.
@@ -211,7 +211,7 @@ module TUI
 
       result = String::Builder.new
       visible_count = 0
-      s.scan(/(\e\[[0-9;]*m)|(.)/m) do |match|
+      s.scrub.scan(/(\e\[[0-9;]*m)|(.)/m) do |match|
         break if visible_count >= width - 1
         if esc = match[1]?
           result << esc

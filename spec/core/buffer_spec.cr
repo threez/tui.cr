@@ -104,4 +104,25 @@ describe TUI::Buffer do
       buffer.hline(0, 0, -2)
     end
   end
+
+  it "replaces control characters, which would act on the terminal, with spaces" do
+    buf = TUI::Buffer.new(10, 1)
+    buf.set(0, 0, "a\tb\nc\ed\u009be")
+    (0...9).map { |col| buf.cell(0, col).char }.should eq(["a", " ", "b", " ", "c", " ", "d", " ", "e"])
+  end
+
+  it "accepts invalid UTF-8" do
+    buf = TUI::Buffer.new(5, 1)
+    buf.set(0, 0, "a\xffb")
+    buf.cell(0, 2).char.should eq("b")
+    TUI::Term.fit("a\xffb", 4).scrub.should eq("a\uFFFDb ")
+    TUI::Term.trunc("a\xffbcd", 3).should eq("a\uFFFD…")
+    TUI::Term.overlay("a\xffb", "").should eq("a\uFFFDb")
+  end
+
+  it "treats negative sizes as empty" do
+    buf = TUI::Buffer.new(-2, 5)
+    buf.width.should eq(0)
+    buf.set(0, 0, "x")
+  end
 end

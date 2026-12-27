@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   per UTF-8 byte.
 - Shift+Tab never worked (`\e[Z` was not recognized), nor did Home/End in tmux,
   screen, rxvt and on the Linux console.
+- Control characters and invalid UTF-8 in displayed text no longer corrupt the
+  screen or crash.
+- Crash when the terminal is too small for a pane (e.g. narrower than the left
+  pane of a `SplitWindow`).
 
 ## [0.5.1] - 2026-10-11
 
